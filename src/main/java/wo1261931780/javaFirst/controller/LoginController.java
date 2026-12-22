@@ -1,12 +1,10 @@
 package wo1261931780.javaFirst.controller;
 
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.log.Log;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.util.DigestUtils;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,54 +13,48 @@ import wo1261931780.javaFirst.config.ShowResult;
 import wo1261931780.javaFirst.entity.LoginUser;
 import wo1261931780.javaFirst.service.LoginUserService;
 
-import java.util.UUID;
-
 /**
- * Created by Intellij IDEA.
- * Project:JOSP-javaFirst
- * Package:wo1261931780.javaFirst.controller
- *
- * @author liujiajun_junw
- * @Date 2023-03-20-08  星期四
- * @description
+ * Login and registration endpoints using BCrypt password hashing.
  */
 @RequestMapping("/user")
 @RestController
 public class LoginController {
+	private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
 	@Autowired
 	private LoginUserService loginUserService;
-	
+
 	@PostMapping("/login")
 	public ShowResult<LoginUser> userLogin(@RequestBody LoginUser loginUser) {
-		// 判断是否有id
+		if (loginUser == null || StrUtil.isBlank(loginUser.getUsername()) || StrUtil.isBlank(loginUser.getPassword())) {
+			return ShowResult.sendError("用户名或密码不能为空");
+		}
 		if (loginUser.getId() != null) {
-			// 有id就查询
 			LoginUser byId = loginUserService.getById(loginUser.getId());
 			if (StrUtil.isEmptyIfStr(byId)) {
 				return ShowResult.sendError("用户不存在");
 			}
-			LambdaQueryWrapper<LoginUser> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-			//这里密码有一个加密的过程
-			String passwordMd5DigestAsHex = DigestUtils.md5DigestAsHex(loginUser.getPassword().getBytes());
-			// 查询账号密码是否正确
-			lambdaQueryWrapper.eq(LoginUser::getUsername, loginUser.getUsername())
-					
-					.eq(LoginUser::getPassword, passwordMd5DigestAsHex);
-			LoginUser userServiceOne = loginUserService.getOne(lambdaQueryWrapper);
-			if (StrUtil.isEmptyIfStr(userServiceOne)) {
+		}
+		LambdaQueryWrapper<LoginUser> query = new LambdaQueryWrapper<>();
+		query.eq(LoginUser::getUsername, loginUser.getUsername());
+		LoginUser existing = loginUserService.getOne(query, false);
+
+		if (loginUser.getId() != null) {
+			if (existing == null || existing.getPassword() == null
+					|| !passwordEncoder.matches(loginUser.getPassword(), existing.getPassword())) {
 				return ShowResult.sendError("账号或密码错误");
 			}
-			return ShowResult.sendSuccess(userServiceOne);
+			existing.setPassword(null);
+			return ShowResult.sendSuccess(existing);
 		}
-		
-		// 没有id就执行注册流程
-		if (CharSequenceUtil.isNotEmpty(loginUser.getUsername()) && CharSequenceUtil.isNotEmpty(loginUser.getPassword())) {
-			loginUser.setId(Long.valueOf(UUID.randomUUID().toString()));// 随机一个id
-			//新增这里有问题，因为id是long类型，而UUID是String类型，所以会报错
-			loginUser.setPassword(DigestUtils.md5DigestAsHex(loginUser.getPassword().getBytes()));// 密码通过MD5加密，然后保存回去
-			loginUserService.insertOrUpdate(loginUser);// 插入一条数据
-			return ShowResult.sendSuccess(loginUser);
+
+		if (existing != null) {
+			return ShowResult.sendError("用户名已存在");
 		}
-		return ShowResult.sendError("登录失败");
+		loginUser.setId(IdWorker.getId());
+		loginUser.setPassword(passwordEncoder.encode(loginUser.getPassword()));
+		loginUserService.insertOrUpdate(loginUser);
+		loginUser.setPassword(null);
+		return ShowResult.sendSuccess(loginUser);
 	}
 }
