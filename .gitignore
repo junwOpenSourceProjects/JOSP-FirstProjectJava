@@ -78,3 +78,4 @@ application-dev.yml
 
 # Maven local repository
 .m2/
+*.pid
