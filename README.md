@@ -1,11 +1,11 @@
 # JOSP-FirstProjectJava - 通用增删改查模板项目
 
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.4-brightgreen.svg)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-brightgreen.svg)
 ![Java](https://img.shields.io/badge/Java-25-blue.svg)
 ![MyBatis-Plus](https://img.shields.io/badge/MyBatis--Plus-3.5.7-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-基于 Spring Boot 3.4.4 + MyBatis-Plus 的通用增删改查后端模板项目，提供完整的后台管理接口结构。适用于快速构建后台管理系统、RESTful API 服务等场景。
+基于 Spring Boot 4.2.1 + MyBatis-Plus 的通用增删改查后端模板项目，提供完整的后台管理接口结构。适用于快速构建后台管理系统、RESTful API 服务等场景。
 
 ---
 
